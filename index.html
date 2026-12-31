@@ -32,55 +32,55 @@
 
 <script>
 const outDiv = document.getElementById("output");
-let w1 = null, b1 = null, w2 = null, b2 = null;
+let w1_0 = null, w1_1 = null, b1 = null, w2 = null, b2 = null;
 
 const sig = x => 1 / (1 + Math.exp(-x));
 const dsig = y => y * (1 - y);
 
-function forward(x) {
-  let h =;
+function forward(x0, x1) {
+  let h = new Array(4);
   for (let j = 0; j < 4; j++) {
-    h[j] = sig(b1[j] + x[0] * w1[0][j] + x[1] * w1[1][j]);
+    h[j] = sig(b1[j] + x0 * w1_0[j] + x1 * w1_1[j]);
   }
   let out = sig(b2 + h[0]*w2[0] + h[1]*w2[1] + h[2]*w2[2] + h[3]*w2[3]);
-  return { h, out };
+  return { h: h, out: out };
 }
 
 function runTraining() {
-  w1 = [[0.5, -0.4, 0.3, -0.2], [-0.3, 0.6, -0.5, 0.4]];
-  b1 = [0.1, -0.1, 0.2, -0.2];
-  w2 = [0.4, -0.5, 0.3, -0.3];
+  w1_0 = new Array(0.5, -0.4, 0.3, -0.2);
+  w1_1 = new Array(-0.3, 0.6, -0.5, 0.4);
+  b1 = new Array(0.1, -0.1, 0.2, -0.2);
+  w2 = new Array(0.4, -0.5, 0.3, -0.3);
   b2 = 0.1;
 
-  const data = [
-    { x:, y: 0 },
-    { x:, y: 1 },
-    { x:, y: 1 },
-    { x:, y: 0 }
-  ];
+  const in0 = new Array(0, 0, 1, 1);
+  const in1 = new Array(0, 1, 0, 1);
+  const target = new Array(0, 1, 1, 0);
 
   const lr = 0.5;
   let logText = "--- TRAINING LOG (BACKPROPAGATION) ---\n";
 
   for (let epoch = 0; epoch <= 5000; epoch++) {
     let totalErr = 0;
-    for (let d of data) {
-      let { h, out } = forward(d.x);
-      let err = d.y - out;
+    for (let i = 0; i < 4; i++) {
+      let res = forward(in0[i], in1[i]);
+      let h = res.h;
+      let out = res.out;
+      let err = target[i] - out;
       totalErr += Math.abs(err);
 
       let dOut = err * dsig(out);
       for (let j = 0; j < 4; j++) {
         let dH = dOut * w2[j] * dsig(h[j]);
         w2[j] += lr * dOut * h[j];
-        w1[0][j] += lr * dH * d.x[0];
-        w1[1][j] += lr * dH * d.x[1];
+        w1_0[j] += lr * dH * in0[i];
+        w1_1[j] += lr * dH * in1[i];
         b1[j] += lr * dH;
       }
       b2 += lr * dOut;
     }
     if (epoch % 1000 === 0) {
-      logText += `Epoch ${String(epoch).padStart(4, ' ')} | Mean Loss: ${(totalErr / 4).toFixed(5)}\n`;
+      logText += "Epoch " + String(epoch).padStart(4, ' ') + " | Mean Loss: " + (totalErr / 4).toFixed(5) + "\n";
     }
   }
 
@@ -89,16 +89,17 @@ function runTraining() {
 }
 
 function testAI() {
-  if (!w1) {
+  if (!w1_0) {
     outDiv.innerText = "⚠️ Please click '1. Train Neural Network' first so the neurons learn!";
     return;
   }
   const v1 = parseInt(document.getElementById("x1").value);
   const v2 = parseInt(document.getElementById("x2").value);
-  const pred = forward([v1, v2]).out;
+  const pred = forward(v1, v2).out;
   const decision = pred > 0.5 ? 1 : 0;
-  outDiv.innerText = `🧠 AI QUERY RESULT:\nInput: [${v1}, {v2}]\nRaw Neuron Activation: ${pred.toFixed(4)}\nFinal AI Decision: ${decision} (Expected XOR: ${v1 ^ v2})`;
+  outDiv.innerText = "🧠 AI QUERY RESULT:\nInput: (" + v1 + ", " + v2 + ")\nRaw Neuron Activation: " + pred.toFixed(4) + "\nFinal AI Decision: " + decision + " (Expected XOR: " + (v1 ^ v2) + ")";
 }
 </script>
 </body>
 </html>
+
