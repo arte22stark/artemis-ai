@@ -9,17 +9,27 @@
     body { background: #070b14; color: #f8fafc; font-family: 'Segoe UI', monospace; display: flex; justify-content: center; padding: 20px; margin: 0; }
     .box { background: #111827; border: 1px solid #334155; border-top: 4px solid #38bdf8; border-radius: 12px; max-width: 750px; width: 100%; padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
     h2 { color: #38bdf8; margin-top: 0; }
-    button { background: #38bdf8; color: #070b14; border: none; padding: 11px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: monospace; font-size: 14px; }
+    button { background: #38bdf8; color: #070b14; border: none; padding: 11px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: monospace; font-size: 14px; margin-right: 8px; }
     button:hover { background: #7dd3fc; }
-    #output { background: #030712; border: 1px solid #1e293b; border-radius: 8px; padding: 15px; margin-top: 15px; min-height: 180px; white-space: pre-wrap; color: #00ffcc; font-size: 13.5px; line-height: 1.5; }
+    .test-row { margin-top: 15px; display: flex; gap: 8px; align-items: center; }
+    select { padding: 9px; background: #030712; color: #fff; border: 1px solid #38bdf8; border-radius: 6px; font-family: monospace; }
+    #output { background: #030712; border: 1px solid #1e293b; border-radius: 8px; padding: 15px; margin-top: 15px; min-height: 190px; white-space: pre-wrap; color: #00ffcc; font-size: 13.5px; line-height: 1.5; }
   </style>
 </head>
 <body>
 <div class="box">
   <h2>🧬 Artemis Custom Python Neural Network (Live)</h2>
-  <p>Running real Python &amp; NumPy directly in your browser. Click below to train the artificial neurons from scratch:</p>
-  <button py-click="run_training">⚡ Train Python Neural Network (5,000 Epochs)</button>
-  <div id="output">Initializing Python &amp; NumPy environment... (Wait ~3 seconds)</div>
+  <p>Running real Python &amp; NumPy directly in your browser. Train the artificial neurons from scratch and test them:</p>
+  <button py-click="run_training">⚡ 1. Train Neural Network (5,000 Epochs)</button>
+  
+  <div class="test-row">
+    <span>Test Inputs (XOR):</span>
+    <select id="x1"><option value="0">0</option><option value="1">1</option></select>
+    <select id="x2"><option value="0">0</option><option value="1">1</option></select>
+    <button py-click="test_ai" style="background:#a855f7;color:#fff;">🧠 2. Ask AI Prediction</button>
+  </div>
+
+  <div id="output">⏳ Loading Python &amp; NumPy engine... (Takes ~4 seconds on first load)</div>
 </div>
 
 <py-config>
@@ -31,7 +41,7 @@ import numpy as np
 from pyscript import document
 
 out_div = document.getElementById("output")
-out_div.innerText = "✅ Python + NumPy Ready! Click the button above to train the AI."
+w1, w2 = None, None
 
 def sigmoid(x):
     return 1 / (1 + np.exp(-x))
@@ -39,26 +49,24 @@ def sigmoid(x):
 def sigmoid_deriv(x):
     return x * (1 - x)
 
+out_div.innerText = "✅ Python + NumPy Ready! Click '1. Train Neural Network' to start."
+
 def run_training(event):
+    global w1, w2
     out_div.innerText = "⏳ Training neural network synapses...\n"
     np.random.seed(42)
     
-    # XOR Training Data
     X = np.array([[0,0], [0,1], [1,0], [1,1]])
     y = np.array([[0], [1], [1], [0]])
     
-    # Synaptic weights (2 inputs -> 4 hidden neurons -> 1 output)
     w1 = 2 * np.random.random((2, 4)) - 1
     w2 = 2 * np.random.random((4, 1)) - 1
     lr = 0.5
     
     log_text = "--- TRAINING LOG (PYTHON NUMPY) ---\n"
     for epoch in range(5001):
-        # Forward propagation
         l1 = sigmoid(np.dot(X, w1))
         l2 = sigmoid(np.dot(l1, w2))
-        
-        # Error & Backpropagation
         l2_error = y - l2
         if epoch % 1000 == 0:
             loss = np.mean(np.abs(l2_error))
@@ -71,11 +79,20 @@ def run_training(event):
         w2 += l1.T.dot(l2_delta) * lr
         w1 += X.T.dot(l1_delta) * lr
 
-    log_text += "\n--- FINAL AI PREDICTIONS (XOR GATE) ---\n"
-    for inp, target, pred in zip(X, y, l2):
-        log_text += f"Input {inp} -> Target: {target[0]} | AI Output: {pred[0]:.4f}\n"
-        
+    log_text += "\n--- TRAINING COMPLETE! ---\nNow select two inputs above and click '2. Ask AI Prediction'!"
     out_div.innerText = log_text
+
+def test_ai(event):
+    if w1 is None:
+        out_div.innerText = "⚠️ Please click '1. Train Neural Network' first so the neurons learn!"
+        return
+    v1 = int(document.getElementById("x1").value)
+    v2 = int(document.getElementById("x2").value)
+    inp = np.array([[v1, v2]])
+    l1 = sigmoid(np.dot(inp, w1))
+    pred = sigmoid(np.dot(l1, w2))[0][0]
+    decision = 1 if pred > 0.5 else 0
+    out_div.innerText = f"🧠 AI QUERY RESULT:\nInput: [{v1}, {v2}]\nRaw Neuron Activation: {pred:.4f}\nFinal AI Decision: {decision} (Expected XOR: {v1 ^ v2})"
 </script>
 </body>
 </html>
