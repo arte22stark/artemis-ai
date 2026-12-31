@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Artemis Neural Network AI (Python Live)</title>
-  <link rel="stylesheet" href="https://pyscript.net" />
-  <script type="module" src="https://pyscript.net"></script>
+  <title>Artemis Custom Neural Network AI</title>
   <style>
     body { background: #070b14; color: #f8fafc; font-family: 'Segoe UI', monospace; display: flex; justify-content: center; padding: 20px; margin: 0; }
     .box { background: #111827; border: 1px solid #334155; border-top: 4px solid #38bdf8; border-radius: 12px; max-width: 750px; width: 100%; padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
@@ -18,81 +16,89 @@
 </head>
 <body>
 <div class="box">
-  <h2>🧬 Artemis Custom Python Neural Network (Live)</h2>
-  <p>Running real Python &amp; NumPy directly in your browser. Train the artificial neurons from scratch and test them:</p>
-  <button py-click="run_training">⚡ 1. Train Neural Network (5,000 Epochs)</button>
+  <h2>🧬 Artemis Custom Neural Network AI (Live)</h2>
+  <p>Zero-dependency Artificial Neural Network (2-4-1 Backpropagation). Train the artificial neurons from scratch and test them:</p>
+  <button onclick="runTraining()">⚡ 1. Train Neural Network (5,000 Epochs)</button>
   
   <div class="test-row">
     <span>Test Inputs (XOR):</span>
     <select id="x1"><option value="0">0</option><option value="1">1</option></select>
     <select id="x2"><option value="0">0</option><option value="1">1</option></select>
-    <button py-click="test_ai" style="background:#a855f7;color:#fff;">🧠 2. Ask AI Prediction</button>
+    <button onclick="testAI()" style="background:#a855f7;color:#fff;">🧠 2. Ask AI Prediction</button>
   </div>
 
-  <div id="output">⏳ Loading Python &amp; NumPy engine... (Takes ~4 seconds on first load)</div>
+  <div id="output">✅ Neural Engine Ready! Click '1. Train Neural Network' to start.</div>
 </div>
 
-<py-config>
-  packages = ["numpy"]
-</py-config>
+<script>
+const outDiv = document.getElementById("output");
+let w1 = null, b1 = null, w2 = null, b2 = null;
 
-<script type="py">
-import numpy as np
-from pyscript import document
+const sig = x => 1 / (1 + Math.exp(-x));
+const dsig = y => y * (1 - y);
 
-out_div = document.getElementById("output")
-w1, w2 = None, None
+function forward(x) {
+  let h =;
+  for (let j = 0; j < 4; j++) {
+    h[j] = sig(b1[j] + x[0] * w1[0][j] + x[1] * w1[1][j]);
+  }
+  let out = sig(b2 + h[0]*w2[0] + h[1]*w2[1] + h[2]*w2[2] + h[3]*w2[3]);
+  return { h, out };
+}
 
-def sigmoid(x):
-    return 1 / (1 + np.exp(-x))
+function runTraining() {
+  w1 = [[0.5, -0.4, 0.3, -0.2], [-0.3, 0.6, -0.5, 0.4]];
+  b1 = [0.1, -0.1, 0.2, -0.2];
+  w2 = [0.4, -0.5, 0.3, -0.3];
+  b2 = 0.1;
 
-def sigmoid_deriv(x):
-    return x * (1 - x)
+  const data = [
+    { x:, y: 0 },
+    { x:, y: 1 },
+    { x:, y: 1 },
+    { x:, y: 0 }
+  ];
 
-out_div.innerText = "✅ Python + NumPy Ready! Click '1. Train Neural Network' to start."
+  const lr = 0.5;
+  let logText = "--- TRAINING LOG (BACKPROPAGATION) ---\n";
 
-def run_training(event):
-    global w1, w2
-    out_div.innerText = "⏳ Training neural network synapses...\n"
-    np.random.seed(42)
-    
-    X = np.array([[0,0], [0,1], [1,0], [1,1]])
-    y = np.array([[0], [1], [1], [0]])
-    
-    w1 = 2 * np.random.random((2, 4)) - 1
-    w2 = 2 * np.random.random((4, 1)) - 1
-    lr = 0.5
-    
-    log_text = "--- TRAINING LOG (PYTHON NUMPY) ---\n"
-    for epoch in range(5001):
-        l1 = sigmoid(np.dot(X, w1))
-        l2 = sigmoid(np.dot(l1, w2))
-        l2_error = y - l2
-        if epoch % 1000 == 0:
-            loss = np.mean(np.abs(l2_error))
-            log_text += f"Epoch {epoch:4d} | Loss: {loss:.5f}\n"
-            
-        l2_delta = l2_error * sigmoid_deriv(l2)
-        l1_error = l2_delta.dot(w2.T)
-        l1_delta = l1_error * sigmoid_deriv(l1)
-        
-        w2 += l1.T.dot(l2_delta) * lr
-        w1 += X.T.dot(l1_delta) * lr
+  for (let epoch = 0; epoch <= 5000; epoch++) {
+    let totalErr = 0;
+    for (let d of data) {
+      let { h, out } = forward(d.x);
+      let err = d.y - out;
+      totalErr += Math.abs(err);
 
-    log_text += "\n--- TRAINING COMPLETE! ---\nNow select two inputs above and click '2. Ask AI Prediction'!"
-    out_div.innerText = log_text
+      let dOut = err * dsig(out);
+      for (let j = 0; j < 4; j++) {
+        let dH = dOut * w2[j] * dsig(h[j]);
+        w2[j] += lr * dOut * h[j];
+        w1[0][j] += lr * dH * d.x[0];
+        w1[1][j] += lr * dH * d.x[1];
+        b1[j] += lr * dH;
+      }
+      b2 += lr * dOut;
+    }
+    if (epoch % 1000 === 0) {
+      logText += `Epoch ${String(epoch).padStart(4, ' ')} | Mean Loss: ${(totalErr / 4).toFixed(5)}\n`;
+    }
+  }
 
-def test_ai(event):
-    if w1 is None:
-        out_div.innerText = "⚠️ Please click '1. Train Neural Network' first so the neurons learn!"
-        return
-    v1 = int(document.getElementById("x1").value)
-    v2 = int(document.getElementById("x2").value)
-    inp = np.array([[v1, v2]])
-    l1 = sigmoid(np.dot(inp, w1))
-    pred = sigmoid(np.dot(l1, w2))[0][0]
-    decision = 1 if pred > 0.5 else 0
-    out_div.innerText = f"🧠 AI QUERY RESULT:\nInput: [{v1}, {v2}]\nRaw Neuron Activation: {pred:.4f}\nFinal AI Decision: {decision} (Expected XOR: {v1 ^ v2})"
+  logText += "\n--- TRAINING COMPLETE! ---\nSelect two inputs above and click '2. Ask AI Prediction'!";
+  outDiv.innerText = logText;
+}
+
+function testAI() {
+  if (!w1) {
+    outDiv.innerText = "⚠️ Please click '1. Train Neural Network' first so the neurons learn!";
+    return;
+  }
+  const v1 = parseInt(document.getElementById("x1").value);
+  const v2 = parseInt(document.getElementById("x2").value);
+  const pred = forward([v1, v2]).out;
+  const decision = pred > 0.5 ? 1 : 0;
+  outDiv.innerText = `🧠 AI QUERY RESULT:\nInput: [${v1}, {v2}]\nRaw Neuron Activation: ${pred.toFixed(4)}\nFinal AI Decision: ${decision} (Expected XOR: ${v1 ^ v2})`;
+}
 </script>
 </body>
 </html>
