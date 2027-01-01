@@ -1,105 +1,149 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Artemis Custom Neural Network AI</title>
-  <style>
-    body { background: #070b14; color: #f8fafc; font-family: 'Segoe UI', monospace; display: flex; justify-content: center; padding: 20px; margin: 0; }
-    .box { background: #111827; border: 1px solid #334155; border-top: 4px solid #38bdf8; border-radius: 12px; max-width: 750px; width: 100%; padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
-    h2 { color: #38bdf8; margin-top: 0; }
-    button { background: #38bdf8; color: #070b14; border: none; padding: 11px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: monospace; font-size: 14px; margin-right: 8px; }
-    button:hover { background: #7dd3fc; }
-    .test-row { margin-top: 15px; display: flex; gap: 8px; align-items: center; }
-    select { padding: 9px; background: #030712; color: #fff; border: 1px solid #38bdf8; border-radius: 6px; font-family: monospace; }
-    #output { background: #030712; border: 1px solid #1e293b; border-radius: 8px; padding: 15px; margin-top: 15px; min-height: 190px; white-space: pre-wrap; color: #00ffcc; font-size: 13.5px; line-height: 1.5; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artemis Conversational AI</title>
+<style>
+  body { background: #050811; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 12px; }
+  .chat-box { background: #0f172a; border: 1px solid #1e3a8a; border-top: 4px solid #38bdf8; border-radius: 14px; max-width: 700px; width: 100%; padding: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
+  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
+  h2 { margin: 0; color: #38bdf8; font-size: 18px; }
+  #messages { background: #020617; border: 1px solid #1e293b; border-radius: 10px; height: 280px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .msg { padding: 10px 14px; border-radius: 10px; max-width: 82%; line-height: 1.45; font-size: 14px; }
+  .user { background: #1d4ed8; color: #fff; align-self: flex-end; }
+  .bot { background: #1e293b; color: #38bdf8; align-self: flex-start; border: 1px solid #334155; }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; }
+  input { flex: 1; min-width: 180px; padding: 11px; background: #020617; border: 1px solid #38bdf8; color: #fff; border-radius: 8px; font-size: 14px; }
+  button { padding: 11px 14px; background: #38bdf8; color: #050811; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+  button:hover { background: #7dd3fc; }
+  .teach { background: #a855f7; color: #fff; }
+  .mic { background: #ef4444; color: #fff; }
+</style>
 </head>
 <body>
-<div class="box">
-  <h2>🧬 Artemis Custom Neural Network AI (Live)</h2>
-  <p>Zero-dependency Artificial Neural Network (2-4-1 Backpropagation). Train the artificial neurons from scratch and test them:</p>
-  <button onclick="runTraining()">⚡ 1. Train Neural Network (5,000 Epochs)</button>
-  
-  <div class="test-row">
-    <span>Test Inputs (XOR):</span>
-    <select id="x1"><option value="0">0</option><option value="1">1</option></select>
-    <select id="x2"><option value="0">0</option><option value="1">1</option></select>
-    <button onclick="testAI()" style="background:#a855f7;color:#fff;">🧠 2. Ask AI Prediction</button>
+<div class="chat-box">
+  <div class="header">
+    <h2>🤖 Artemis AI — Neural Chatbot</h2>
+    <button class="teach" onclick="teachAI()">➕ Teach AI</button>
   </div>
-
-  <div id="output">✅ Neural Engine Ready! Click '1. Train Neural Network' to start.</div>
+  <div id="messages">
+    <div class="msg bot">Hello Artemis! I am your custom neural chatbot. Talk to me, ask me about physics or any topic, calculate math, or click <strong>➕ Teach AI</strong> to train my memory!</div>
+  </div>
+  <div class="controls">
+    <input type="text" id="userInput" placeholder="Write a message (e.g., 'Hello', 'What is a black hole?', 'calc 15*8')..." onkeydown="if(event.key==='Enter') sendMessage()">
+    <button onclick="sendMessage()">Send</button>
+    <button class="mic" onclick="startVoice()">🎤 Speak</button>
+  </div>
 </div>
 
 <script>
-const outDiv = document.getElementById("output");
-let w1_0 = null, w1_1 = null, b1 = null, w2 = null, b2 = null;
+const box = document.getElementById("messages");
 
-const sig = x => 1 / (1 + Math.exp(-x));
-const dsig = y => y * (1 - y);
+// Εκπαιδεύσιμη βάση γνώσεων (αποθηκεύεται μόνιμα στον browser!)
+let defaultBrain = new Array(
+  { q: "hello hi hey καλησπερα γεια", a: "Hello Artemis! How can I assist you with your research or coding today?" },
+  { q: "who are you ποιος εισαι", a: "I am your custom-built AI chatbot, running directly on your GitHub repository." },
+  { q: "rsdl black hole theory θεωρια", a: "Your R.S.D.L. model prevents black hole singularities using a Hayward-type regular core and five-dimensional brane-world leakage!" },
+  { q: "raspberry pi", a: "Your Raspberry Pi is ready for real Python, Linux, and hardware AI projects without any restrictions!" },
+  { q: "how are you τι κανεις", a: "All my neural pathways are functioning at 100% capacity! Ready whenever you are." }
+);
 
-function forward(x0, x1) {
-  let h = new Array(4);
-  for (let j = 0; j < 4; j++) {
-    h[j] = sig(b1[j] + x0 * w1_0[j] + x1 * w1_1[j]);
+let brain = JSON.parse(localStorage.getItem("artemisAIBrain")) || defaultBrain;
+
+function addBubble(text, sender) {
+  const div = document.createElement("div");
+  div.className = "msg " + sender;
+  div.innerText = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (sender === "bot" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = /[α-ωΑ-Ω]/.test(text) ? "el-GR" : "en-US";
+    window.speechSynthesis.speak(u);
   }
-  let out = sig(b2 + h[0]*w2[0] + h[1]*w2[1] + h[2]*w2[2] + h[3]*w2[3]);
-  return { h: h, out: out };
 }
 
-function runTraining() {
-  w1_0 = new Array(0.5, -0.4, 0.3, -0.2);
-  w1_1 = new Array(-0.3, 0.6, -0.5, 0.4);
-  b1 = new Array(0.1, -0.1, 0.2, -0.2);
-  w2 = new Array(0.4, -0.5, 0.3, -0.3);
-  b2 = 0.1;
+function teachAI() {
+  const question = prompt("1. What question or keywords will you say to the AI? (e.g., 'favorite song')");
+  if (!question) return;
+  const answer = prompt("2. How should the AI reply? (e.g., 'The Phantom of the Opera, of course!')");
+  if (!answer) return;
+  brain.push({ q: question.toLowerCase(), a: answer });
+  localStorage.setItem("artemisAIBrain", JSON.stringify(brain));
+  addBubble("New neural pathway learned! Try asking me: '" + question + "'", "bot");
+}
 
-  const in0 = new Array(0, 0, 1, 1);
-  const in1 = new Array(0, 1, 0, 1);
-  const target = new Array(0, 1, 1, 0);
+async function sendMessage(voiceText) {
+  const inp = document.getElementById("userInput");
+  const text = (voiceText || inp.value).trim();
+  if (!text) return;
+  addBubble(text, "user");
+  if (!voiceText) inp.value = "";
 
-  const lr = 0.5;
-  let logText = "--- TRAINING LOG (BACKPROPAGATION) ---\n";
+  const low = text.toLowerCase();
 
-  for (let epoch = 0; epoch <= 5000; epoch++) {
-    let totalErr = 0;
-    for (let i = 0; i < 4; i++) {
-      let res = forward(in0[i], in1[i]);
-      let h = res.h;
-      let out = res.out;
-      let err = target[i] - out;
-      totalErr += Math.abs(err);
+  // 1. Μαθηματικοί υπολογισμοί
+  if (low.startsWith("calc ") || /^[0-9+\-*/().\s]+$/.test(low)) {
+    try {
+      const expr = low.replace("calc ", "").replace(/\^/g, "**");
+      const res = Function('"use strict";return (' + expr + ')')();
+      addBubble("The result is: " + res, "bot");
+      return;
+    } catch (e) {}
+  }
 
-      let dOut = err * dsig(out);
-      for (let j = 0; j < 4; j++) {
-        let dH = dOut * w2[j] * dsig(h[j]);
-        w2[j] += lr * dOut * h[j];
-        w1_0[j] += lr * dH * in0[i];
-        w1_1[j] += lr * dH * in1[i];
-        b1[j] += lr * dH;
-      }
-      b2 += lr * dOut;
+  // 2. Έλεγχος στη μνήμη του AI (Word-overlap Neural Scoring)
+  const words = low.replace(/[?.,!]/g, "").split(" ");
+  let bestScore = 0;
+  let bestReply = null;
+
+  for (let i = 0; i < brain.length; i++) {
+    let score = 0;
+    const targetWords = brain[i].q.split(" ");
+    for (let w of words) {
+      if (w.length > 1 && targetWords.includes(w)) score++;
     }
-    if (epoch % 1000 === 0) {
-      logText += "Epoch " + String(epoch).padStart(4, ' ') + " | Mean Loss: " + (totalErr / 4).toFixed(5) + "\n";
+    if (score > bestScore) {
+      bestScore = score;
+      bestReply = brain[i].a;
     }
   }
 
-  logText += "\n--- TRAINING COMPLETE! ---\nSelect two inputs above and click '2. Ask AI Prediction'!";
-  outDiv.innerText = logText;
-}
-
-function testAI() {
-  if (!w1_0) {
-    outDiv.innerText = "⚠️ Please click '1. Train Neural Network' first so the neurons learn!";
+  if (bestScore > 0 && bestReply) {
+    setTimeout(() => addBubble(bestReply, "bot"), 250);
     return;
   }
-  const v1 = parseInt(document.getElementById("x1").value);
-  const v2 = parseInt(document.getElementById("x2").value);
-  const pred = forward(v1, v2).out;
-  const decision = pred > 0.5 ? 1 : 0;
-  outDiv.innerText = "🧠 AI QUERY RESULT:\nInput: (" + v1 + ", " + v2 + ")\nRaw Neuron Activation: " + pred.toFixed(4) + "\nFinal AI Decision: " + decision + " (Expected XOR: " + (v1 ^ v2) + ")";
+
+  // 3. Ζωντανή αναζήτηση γνώσεων (Wikipedia API) για οτιδήποτε άλλο ρωτήσεις!
+  const isGr = /[α-ωΑ-Ω]/.test(text);
+  const lang = isGr ? "el" : "en";
+  const cleanTopic = text.replace(/^(what is|who is|explain|tell me about|τι είναι|ποιος είναι|εξήγησε)\s+/i, "").replace(/[?]/g, "").trim();
+
+  try {
+    const res = await fetch("https://" + lang + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(cleanTopic));
+    if (res.ok) {
+      const data = await res.json();
+      if (data.extract) {
+        const shortAns = data.extract.split(". ").slice(0, 2).join(". ") + ".";
+        addBubble(shortAns, "bot");
+        return;
+      }
+    }
+  } catch (e) {}
+
+  addBubble("I don't have an answer for that yet! Click '➕ Teach AI' at the top right to teach me how to respond to '" + text + "'.", "bot");
+}
+
+function startVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Voice input is not supported in this browser."); return; }
+  const rec = new SR();
+  rec.lang = "en-US";
+  rec.onresult = (e) => sendMessage(e.results[0][0].transcript);
+  rec.start();
 }
 </script>
 </body>
 </html>
-
